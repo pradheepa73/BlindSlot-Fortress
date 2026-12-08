@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>HITL Air-Gapped Console</title>
+<style>
+body{background:#0f172a;color:#0f0;font-family:monospace;padding:20px}
+input,button{background:#1e293b;color:#0f0;padding:10px;border:1px solid #0f0;margin:4px 0;width:100%;box-sizing:border-box}
+button{cursor:pointer}
+pre{white-space:pre-wrap;word-break:break-all}
+</style>
+</head>
+<body>
+<h2>Prototype 2: Air-Gapped HITL Console</h2>
+<input id="pass" type="password" placeholder="Shared passphrase (never stored)" autocomplete="off">
+<input id="msg" value="Noise_Msg1_demo" maxlength="500">
+<button id="go">Encrypt (AES-256-GCM) &amp; download</button>
+<button id="bad">Download TAMPERED copy (attack demo)</button>
+<pre id="out">Awaiting...</pre>
+<script>
+const enc = new TextEncoder();
+const hex = u => [...u].map(b => b.toString(16).padStart(2, '0')).join('');
+const b64 = u => btoa(String.fromCharCode(...u));
+async function encrypt(pass, msg) {
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const base = await crypto.subtle.importKey('raw', enc.encode(pass), 'PBKDF2', false, ['deriveKey']);
+  const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: 600000, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt']);
+  const plain = JSON.stringify({ id: hex(crypto.getRandomValues(new Uint8Array(16))), ts: Date.now(), msg });
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: enc.encode('BlindSlot-v1') }, key, enc.encode(plain)));
+  return { v: 1, salt, iv, ct };
+}
+function save(obj, tamper) {
+  if (tamper) obj.ct[0] ^= 1;
+  const file = { v: 1, salt: b64(obj.salt), iv: b64(obj.iv), ct: b64(obj.ct) };
+  const text = JSON.stringify(file, null, 2);
+  document.getElementById('out').innerText = (tamper ? 'TAMPERED file:\n' : 'Encrypted file:\n') + text;
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+  a.download = (tamper ? 'tampered_' : 'msg_') + hex(obj.iv).slice(0, 8) + '.json';
+  a.click();
+}
+async function run(tamper) {
+  const pass = document.getElementById('pass').value;
+  if (pass.length < 8) { document.getElementById('out').innerText = 'Passphrase must be 8+ chars.'; return; }
+  if (!crypto.subtle) { document.getElementById('out').innerText = 'WebCrypto unavailable: open via http://localhost'; return; }
+  save(await encrypt(pass, document.getElementById('msg').value), tamper);
+}
+document.getElementById('go').addEventListener('click', () => run(false));
+document.getElementById('bad').addEventListener('click', () => run(true));
+</script>
+</body>
+</html>

@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BlindSlot Fortress | Active Defense Console</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#05070d; --panel:rgba(15,23,42,.62); --line:rgba(148,163,184,.16);
+  --txt:#e6edf7; --mut:#8b9bb4;
+  --cyan:#22d3ee; --green:#34d399; --red:#fb7185; --amber:#fbbf24; --violet:#a78bfa;
+  --head:'Orbitron','Segoe UI Semibold',system-ui,sans-serif;
+  --body:'Space Grotesk','Segoe UI',system-ui,sans-serif;
+  --mono:'JetBrains Mono',Consolas,'Courier New',monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  min-height:100vh;background:var(--bg);color:var(--txt);font-family:var(--body);
+  background-image:
+    radial-gradient(900px 500px at 10% -10%,rgba(34,211,238,.18),transparent 60%),
+    radial-gradient(800px 500px at 100% 0%,rgba(167,139,250,.15),transparent 60%),
+    radial-gradient(700px 500px at 50% 120%,rgba(52,211,153,.10),transparent 60%);
+  background-attachment:fixed;
+}
+body::before{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+  background-image:linear-gradient(rgba(148,163,184,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(148,163,184,.05) 1px,transparent 1px);
+  background-size:44px 44px;
+  -webkit-mask-image:radial-gradient(ellipse at center,#000 30%,transparent 80%);
+  mask-image:radial-gradient(ellipse at center,#000 30%,transparent 80%);
+}
+.wrap{position:relative;z-index:1;max-width:1280px;margin:0 auto;padding:26px 24px 40px}
+
+/* header */
+header{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:16px}
+.brand svg{width:54px;height:54px;filter:drop-shadow(0 0 14px rgba(34,211,238,.55))}
+h1{font-family:var(--head);font-weight:900;font-size:30px;letter-spacing:.06em}
+h1 span{background:linear-gradient(90deg,var(--cyan),var(--green));-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:var(--mut);font-size:13px;margin-top:4px;letter-spacing:.04em}
+.pill{display:flex;align-items:center;gap:9px;padding:9px 16px;border-radius:999px;font:600 12px var(--mono);letter-spacing:.08em;border:1px solid}
+.pill i{width:9px;height:9px;border-radius:50%;background:currentColor;box-shadow:0 0 12px currentColor;animation:blink 1.6s infinite}
+.pill.on{color:var(--green);border-color:rgba(52,211,153,.45);background:rgba(52,211,153,.08)}
+.pill.off{color:var(--red);border-color:rgba(251,113,133,.45);background:rgba(251,113,133,.08)}
+.pill.wait{color:var(--amber);border-color:rgba(251,191,36,.4);background:rgba(251,191,36,.07)}
+.badges{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0 22px}
+.badge{font:600 11px var(--mono);letter-spacing:.06em;color:var(--cyan);padding:6px 11px;border-radius:8px;border:1px solid rgba(34,211,238,.28);background:rgba(34,211,238,.06)}
+
+/* layout */
+main{display:grid;grid-template-columns:400px 1fr;gap:22px;align-items:start}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:20px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 20px 60px -30px rgba(0,0,0,.8)}
+h2{font-family:var(--head);font-weight:700;font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:var(--cyan);margin-bottom:16px}
+.right{display:flex;flex-direction:column;gap:22px}
+
+/* attack cards */
+.card{display:flex;gap:14px;align-items:center;text-align:left;width:100%;padding:12px 14px;margin-bottom:10px;border-radius:14px;border:1px solid var(--line);background:rgba(15,23,42,.55);color:inherit;cursor:pointer;transition:.2s;font-family:var(--body)}
+.card:hover{transform:translateY(-2px);border-color:rgba(34,211,238,.55);box-shadow:0 10px 30px -14px rgba(34,211,238,.5)}
+.card .ic{flex:none;width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-size:20px;background:rgba(34,211,238,.10);border:1px solid rgba(34,211,238,.25)}
+.card.good .ic{background:rgba(52,211,153,.10);border-color:rgba(52,211,153,.3)}
+.card.danger .ic{background:rgba(251,113,133,.10);border-color:rgba(251,113,133,.35)}
+.card.danger:hover{border-color:rgba(251,113,133,.6);box-shadow:0 10px 30px -14px rgba(251,113,133,.5)}
+.card h3{font-size:15px;font-weight:700}
+.card p{font-size:12px;color:var(--mut);margin-top:2px}
+.card .tag{margin-left:auto;flex:none;font:600 10px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--cyan);padding:3px 8px;border:1px solid rgba(34,211,238,.3);border-radius:999px}
+body.busy .card,body.banned .card{opacity:.4;pointer-events:none}
+.card.running{opacity:1!important;border-color:var(--amber);animation:pulse 1s infinite}
+.cta{width:100%;margin-top:6px;padding:14px;border-radius:14px;border:0;cursor:pointer;font:700 13px var(--head);letter-spacing:.14em;color:#04131a;background:linear-gradient(90deg,var(--cyan),var(--green));box-shadow:0 12px 34px -12px rgba(34,211,238,.7);transition:.2s}
+.cta:hover{filter:brightness(1.1);transform:translateY(-1px)}
+body.busy .cta,body.banned .cta{opacity:.4;pointer-events:none}
+.ban{margin-top:14px;padding:12px 14px;border-radius:12px;font:600 12px var(--mono);color:var(--red);border:1px solid rgba(251,113,133,.45);background:rgba(251,113,133,.09)}
+.hidden{display:none}
+
+/* stats */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.stat{padding:16px 18px;border-radius:16px;border:1px solid var(--line);background:var(--panel);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.stat b{display:block;font:900 30px var(--head);margin-top:6px}
+.stat small{font:600 10px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--mut)}
+.stat.s1 b{color:var(--violet)} .stat.s2 b{color:var(--cyan)} .stat.s3 b{color:var(--green)} .stat.s4 b{color:var(--red)}
+.pop{animation:pop .35s}
+
+/* pipeline */
+#pipe{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.chip{font:600 11px var(--mono);letter-spacing:.05em;padding:9px 13px;border-radius:10px;border:1px solid var(--line);color:var(--mut);background:rgba(15,23,42,.5);transition:.3s}
+.chip.pass{color:var(--green);border-color:rgba(52,211,153,.55);background:rgba(52,211,153,.10);box-shadow:0 0 18px -6px var(--green)}
+.chip.block{color:var(--red);border-color:rgba(251,113,133,.7);background:rgba(251,113,133,.14);box-shadow:0 0 22px -4px var(--red)}
+.arrow{color:#3b4a63;font-size:14px}
+
+/* terminal */
+.termhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.termhead h2{margin:0}
+.termhead button{font:600 11px var(--mono);color:var(--mut);background:transparent;border:1px solid var(--line);border-radius:8px;padding:5px 10px;cursor:pointer}
+.termhead button:hover{color:var(--txt);border-color:var(--mut)}
+#log{height:340px;overflow-y:auto;background:rgba(2,6,12,.75);border:1px solid var(--line);border-radius:12px;padding:14px;font:400 12.5px/1.55 var(--mono)}
+#log::-webkit-scrollbar{width:8px} #log::-webkit-scrollbar-thumb{background:#1e293b;border-radius:8px}
+.ln{border-left:3px solid;padding:3px 0 3px 10px;margin-bottom:6px;word-break:break-word;animation:slide .25s}
+.ln time{color:#556178;margin-right:8px}
+.ln.info{border-color:var(--violet);color:#c4b5fd}
+.ln.ok{border-color:var(--green);color:#6ee7b7}
+.ln.block{border-color:var(--cyan);color:#67e8f9}
+.ln.warn{border-color:var(--amber);color:#fcd34d}
+.ln.err{border-color:var(--red);color:#fda4af}
+.ln.mut{border-color:#334155;color:#64748b}
+footer{margin-top:26px;text-align:center;color:#5b6a82;font-size:12px;letter-spacing:.04em}
+
+@keyframes blink{50%{opacity:.35}}
+@keyframes pulse{50%{box-shadow:0 0 0 4px rgba(251,191,36,.15)}}
+@keyframes pop{40%{transform:scale(1.18)}}
+@keyframes slide{from{opacity:0;transform:translateX(-8px)}}
+@media(max-width:980px){main{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}h1{font-size:22px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <defs><linearGradient id="g" x1="0" y1="0" x2="64" y2="64"><stop stop-color="#22d3ee"/><stop offset="1" stop-color="#34d399"/></linearGradient></defs>
+        <path d="M32 4 56 13v17c0 15-10 25-24 30C18 55 8 45 8 30V13L32 4Z" stroke="url(#g)" stroke-width="3" fill="rgba(34,211,238,.08)"/>
+        <rect x="23" y="29" width="18" height="14" rx="3" stroke="url(#g)" stroke-width="3"/>
+        <path d="M27 29v-4a5 5 0 0 1 10 0v4" stroke="url(#g)" stroke-width="3"/>
+      </svg>
+      <div>
+        <h1>BLINDSLOT <span>FORTRESS</span></h1>
+        <p class="sub">Prototype 1 &middot; Automated Active Defense &amp; Deception &middot; live red-team console</p>
+      </div>
+    </div>
+    <div id="srv" class="pill wait"><i></i><span>CHECKING SERVER...</span></div>
+  </header>
+
+  <div class="badges">
+    <span class="badge">mTLS &middot; EC P-256</span>
+    <span class="badge">Argon2id &middot; 64 MB</span>
+    <span class="badge">HMAC-SHA256 &middot; body-bound</span>
+    <span class="badge">Replay guard &middot; 30 s window</span>
+    <span class="badge">Allow-list schema WAF</span>
+    <span class="badge">Honeypot + bounded tarpit</span>
+  </div>
+
+  <main>
+    <section class="panel">
+      <h2>Red-Team Simulator</h2>
+      <div id="cards"></div>
+      <button id="runall" class="cta">&#9654; RUN FULL RED-TEAM SEQUENCE</button>
+      <div id="ban" class="ban hidden"></div>
+    </section>
+
+    <section class="right">
+      <div class="stats">
+        <div class="stat s1"><small>Requests sent</small><b id="s-sent">0</b></div>
+        <div class="stat s2"><small>Attacks blocked</small><b id="s-blocked">0</b></div>
+        <div class="stat s3"><small>Legit accepted</small><b id="s-passed">0</b></div>
+        <div class="stat s4"><small>IPs banned</small><b id="s-bans">0</b></div>
+      </div>
+
+      <div class="panel">
+        <h2>Defense pipeline</h2>
+        <div id="pipe"></div>
+      </div>
+
+      <div class="panel">
+        <div class="termhead"><h2>Live attack log</h2><button id="clear">CLEAR</button></div>
+        <div id="log"><div class="ln mut">[SYSTEM] Console ready. Start main.py, then launch an attack.</div></div>
+      </div>
+    </section>
+  </main>
+
+  <footer>Every button sends a real request to the Fortress over mTLS &middot; server-side logs appear in the main.py terminal</footer>
+</div>
+
+<script>
+const LAYERS = [['mtls','mTLS'],['honey','Honeypot / Tarpit'],['time','Freshness'],['hmac','HMAC'],['nonce','Replay guard'],['schema','Schema WAF']];
+const ATTACKS = [
+  {id:'ok',      icon:'\u2714', title:'Legitimate request',   desc:'Properly signed call over mTLS',            layer:null,     tone:'good', tag:'allow'},
+  {id:'nocert',  icon:'\uD83D\uDD0C', title:'No client certificate', desc:'Connect without an mTLS identity',   layer:'mtls',   tag:'mTLS'},
+  {id:'expired', icon:'\u23F3', title:'Expired timestamp',    desc:'Signed request older than 30 s',            layer:'time',   tag:'time'},
+  {id:'tamper',  icon:'\u2702', title:'Payload tampering',    desc:'Change the body after signing',             layer:'hmac',   tag:'HMAC'},
+  {id:'replay',  icon:'\uD83D\uDD01', title:'Replay attack',  desc:'Resend a captured valid request',           layer:'nonce',  tag:'nonce'},
+  {id:'waf',     icon:'\uD83D\uDC89', title:'SQL injection',  desc:'Malicious JSON with a valid signature',     layer:'schema', tag:'WAF'},
+  {id:'honeypot',icon:'\uD83C\uDF6F', title:'Honeypot scan',  desc:'Probe /api/admin, get banned and tarpitted', layer:'honey', tone:'danger', tag:'tarpit'}
+];
+const $ = id => document.getElementById(id);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+let sent = 0, blocked = 0, passed = 0, bans = 0, banUntil = 0, busy = false;
+
+/* ---------- build UI ---------- */
+$('cards').innerHTML = ATTACKS.map(a =>
+  `<button class="card ${a.tone || ''}" data-id="${a.id}"><div class="ic">${a.icon}</div><div><h3>${a.title}</h3><p>${a.desc}</p></div><span class="tag">${a.tag}</span></button>`).join('');
+$('pipe').innerHTML = LAYERS.map((l, i) =>
+  (i ? '<span class="arrow">&#9656;</span>' : '') + `<span class="chip" data-l="${l[0]}">${l[1]}</span>`).join('');
+document.querySelectorAll('.card').forEach(c => c.onclick = async () => {
+  if (busy) return; busy = true; await execute(c.dataset.id); busy = false; setBusy(false);
+});
+$('runall').onclick = runAll;
+$('clear').onclick = () => { $('log').innerHTML = ''; };
+
+/* ---------- helpers ---------- */
+function log(level, text) {
+  const d = document.createElement('div'); d.className = 'ln ' + level;
+  const t = document.createElement('time'); t.textContent = new Date().toTimeString().slice(0, 8);
+  d.appendChild(t); d.appendChild(document.createTextNode(text));
+  $('log').appendChild(d); $('log').scrollTop = $('log').scrollHeight;
+}
+function stats() {
+  [['s-sent', sent], ['s-blocked', blocked], ['s-passed', passed], ['s-bans', bans]].forEach(([id, v]) => {
+    const e = $(id); if (e.textContent != v) { e.textContent = v; e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop'); }
+  });
+}
+function setBusy(on, id) {
+  document.body.classList.toggle('busy', on);
+  document.querySelectorAll('.card').forEach(c => c.classList.toggle('running', on && c.dataset.id === id));
+}
+function startBan(fromMs) { if (Date.now() >= banUntil) bans++; banUntil = Math.max(banUntil, fromMs + 60500); }
+async function flash(layerId) {
+  const chips = [...document.querySelectorAll('.chip')];
+  chips.forEach(c => c.className = 'chip');
+  const idx = layerId ? LAYERS.findIndex(l => l[0] === layerId) : chips.length;
+  for (let i = 0; i < chips.length; i++) {
+    if (i < idx) chips[i].classList.add('pass');
+    else if (i === idx) { chips[i].classList.add('block'); break; }
+    await sleep(130);
+  }
+}
+setInterval(() => {
+  const left = Math.ceil((banUntil - Date.now()) / 1000);
+  const on = left > 0;
+  document.body.classList.toggle('banned', on);
+  $('ban').classList.toggle('hidden', !on);
+  if (on) $('ban').textContent = '\uD83D\uDEAB IP banned and tarpitted by the Fortress. Cooldown: ' + left + ' s';
+}, 500);
+
+/* ---------- server status ---------- */
+async function ping() {
+  const s = $('srv');
+  try {
+    const j = await (await fetch('/api/ping')).json();
+    s.className = 'pill ' + (j.online ? 'on' : 'off');
+    s.lastElementChild.textContent = j.online ? 'FORTRESS ONLINE \u00B7 mTLS 8443' : 'FORTRESS OFFLINE \u00B7 run main.py';
+  } catch (e) { s.className = 'pill off'; s.lastElementChild.textContent = 'DASHBOARD BRIDGE OFFLINE'; }
+}
+setInterval(ping, 4000); ping();
+
+/* ---------- attacks ---------- */
+async function execute(id) {
+  const a = ATTACKS.find(x => x.id === id);
+  if (Date.now() < banUntil) { log('warn', 'Skipped: your IP is banned, wait for the cooldown.'); return; }
+  setBusy(true, id);
+  log('info', '\u25B6 ' + a.title + (id === 'honeypot' ? '  (tarpit holds the connection ~10 s)' : ''));
+  const started = Date.now();
+  let data;
+  try { data = await (await fetch('/api/attack?type=' + id)).json(); }
+  catch (e) { log('err', 'Dashboard bridge unreachable. Is dashboard.py running?'); return; }
+  if (!data.steps) { log('err', 'Bridge error: ' + (data.error || 'unknown')); return; }
+  let ok = true;
+  for (const s of data.steps) {
+    sent++;
+    const meta = 'HTTP ' + (s.status || '-') + ' \u00B7 ' + s.ms + ' ms \u00B7 ' + s.body;
+    if (s.verdict === 'pass') { passed++; log('ok', '\u2714 ' + s.label + ' \u2192 ACCEPTED   ' + meta); }
+    else if (s.verdict === 'blocked') {
+      blocked++; log('block', '\uD83D\uDEE1 ' + s.label + ' \u2192 BLOCKED   ' + meta);
+      if (id === 'honeypot' && s.label.startsWith('GET')) startBan(started + s.at);
+    }
+    else if (s.verdict === 'tarpit') { blocked++; log('warn', '\uD83D\uDD78 ' + s.label + ' \u2192 TARPITTED   ' + meta); startBan(started + s.at); }
+    else if (s.verdict === 'offline') { ok = false; log('err', 'Fortress is offline. Start main.py first.'); }
+    else { ok = false; log('err', '\u26A0 ' + s.label + ' \u2192 UNEXPECTED   ' + meta); }
+  }
+  stats();
+  if (ok) await flash(a.layer);
+}
+async function runAll() {
+  if (busy) return; busy = true;
+  log('info', '=== FULL RED-TEAM SEQUENCE ===');
+  for (const id of ['ok', 'nocert', 'expired', 'tamper', 'replay', 'waf', 'honeypot']) {
+    if (Date.now() < banUntil) { log('warn', 'Sequence halted: IP is banned.'); break; }
+    await execute(id); await sleep(500);
+  }
+  log('info', '=== SEQUENCE COMPLETE ===');
+  busy = false; setBusy(false);
+}
+</script>
+</body>
+</html>

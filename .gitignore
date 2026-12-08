@@ -1,0 +1,43 @@
+﻿# Secrets and credentials
+.env
+.env.*
+!.env.example
+secrets/
+vault/
+certs/
+*.key
+*.pem
+*.p12
+*.pfx
+*.crt
+*.cer
+*.jks
+*.keystore
+
+# Python
+__pycache__/
+*.py[cod]
+venv/
+.venv/
+
+# IDE
+.vscode/
+.idea/
+
+# Logs
+*.log
+
+# OS
+Thumbs.db
+.DS_Store
+
+# Secret/config files
+credentials.json
+service-account.json
+
+# Private certificates and keys
+BlindSlot_Fortress/proto1_auto/frontend/certs/
+*.key
+*.pem
+*.p12
+*.pfx
